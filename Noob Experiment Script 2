@@ -1,0 +1,113 @@
+-- Services
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+-- Safe Event Fetchers
+local function getSlashEvent()
+	local char = player.Character
+	if not char then return nil end
+	local ab = char:FindFirstChild("Abilities")
+	if not ab then return nil end
+	local sl = ab:FindFirstChild("Slash")
+	if not sl then return nil end
+	return sl:FindFirstChild("RemoteEvent")
+end
+
+local function getItemsEvent()
+	return ReplicatedStorage:FindFirstChild("ItemsEvent")
+end
+
+-- Create GUI Frame
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "DeltaSafeGui"
+screenGui.ResetOnSpawn = false
+
+-- Use CoreGui if executor supports it, otherwise fallback to PlayerGui
+local success = pcall(function()
+	screenGui.Parent = game:GetService("CoreGui")
+end)
+if not success then
+	screenGui.Parent = player:WaitForChild("PlayerGui")
+end
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 220, 0, 185)
+mainFrame.Position = UDim2.new(0.5, -110, 0.4, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+mainFrame.BackgroundTransparency = 0.15
+mainFrame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 12)
+frameCorner.Parent = mainFrame
+
+local frameStroke = Instance.new("UIStroke")
+frameStroke.Color = Color3.fromRGB(60, 60, 75)
+frameStroke.Thickness = 1.5
+frameStroke.Parent = mainFrame
+
+local function createButton(name, text, yPos)
+	local btn = Instance.new("TextButton")
+	btn.Name = name
+	btn.Size = UDim2.new(1, -16, 0, 45)
+	btn.Position = UDim2.new(0, 8, 0, yPos)
+	btn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+	btn.Font = Enum.Font.GothamBold
+	btn.Text = text
+	btn.TextColor3 = Color3.fromRGB(180, 180, 195)
+	btn.TextSize = 13
+	btn.Parent = mainFrame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = btn
+	return btn
+end
+
+local toggleButton = createButton("ToggleButton", "SLASH: OFF", 8)
+local specialTitansBtn = createButton("SpecialTitansButton", "Call Special Titans", 61)
+local titansBtn = createButton("TitansButton", "Call Titans", 114)
+
+-- Button Functionality
+local isRepeating = false
+
+toggleButton.MouseButton1Click:Connect(function()
+	isRepeating = not isRepeating
+	if isRepeating then
+		toggleButton.Text = "SLASH: ACTIVE"
+		toggleButton.BackgroundColor3 = Color3.fromRGB(0, 200, 110)
+	else
+		toggleButton.Text = "SLASH: OFF"
+		toggleButton.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+	end
+end)
+
+specialTitansBtn.MouseButton1Click:Connect(function()
+	local evt = getItemsEvent()
+	if evt then
+		evt:FireServer("Call Special Titans")
+	end
+end)
+
+titansBtn.MouseButton1Click:Connect(function()
+	local evt = getItemsEvent()
+	if evt then
+		evt:FireServer("Call Titans")
+	end
+end)
+
+-- Safe Loop
+RunService.RenderStepped:Connect(function()
+	if isRepeating then
+		local evt = getSlashEvent()
+		if evt then
+			evt:FireServer()
+		end
+	end
+end)
